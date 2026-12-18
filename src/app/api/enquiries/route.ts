@@ -8,7 +8,8 @@ import {
   hashIp,
   verifyRequestOrigin,
 } from "@/lib/security";
-import { buildStudioWhatsappUrl, submitToGoogleForm } from "@/lib/google-forms";
+import { submitToGoogleForm } from "@/lib/google-forms";
+import { sendStudioWhatsappNotification } from "@/lib/whatsapp-notify";
 
 export async function GET() {
   const session = await getAdminSession();
@@ -172,7 +173,7 @@ export async function POST(req: Request) {
       return enquiry;
     });
 
-    const whatsappUrl = await buildStudioWhatsappUrl([
+    const whatsappLines = [
       `*Feray Interiors — Project Enquiry*`,
       `Reference: ${result.referenceCode}`,
       `Name: ${d.fullName}`,
@@ -183,21 +184,66 @@ export async function POST(req: Request) {
       `Location: ${d.location || "TBD"}`,
       `Room Interest: ${d.roomInterest}`,
       d.notes ? `Notes: ${d.notes}` : null,
+    ];
+
+    const [googleForm, whatsappNotification] = await Promise.all([
+      submitToGoogleForm(
+        {
+          referenceCode: result.referenceCode,
+          fullName: d.fullName,
+          phone: d.phone,
+          email: d.email,
+          propertyType: d.projectType,
+          location: d.location,
+          budgetRange: d.budgetRange,
+          notes: `${d.roomInterest}: ${d.notes || ""}`.trim(),
+        },
+        { isTestEnv }
+      ),
+      sendStudioWhatsappNotification(
+        whatsappLines,
+        {
+          event: "NEW_ENQUIRY",
+          referenceCode: result.referenceCode,
+          fullName: d.fullName,
+          phone: d.phone,
+          email: d.email,
+          propertyType: d.projectType,
+          location: d.location,
+          budgetRange: d.budgetRange,
+          notes: `${d.roomInterest}: ${d.notes || ""}`.trim(),
+        },
+        { isTestEnv }
+      ),
     ]);
 
-    const googleForm = await submitToGoogleForm(
-      {
-        referenceCode: result.referenceCode,
-        fullName: d.fullName,
-        phone: d.phone,
-        email: d.email,
-        propertyType: d.projectType,
-        location: d.location,
-        budgetRange: d.budgetRange,
-        notes: `${d.roomInterest}: ${d.notes || ""}`.trim(),
-      },
-      { isTestEnv }
-    );
+    await prisma.notification.createMany({
+      data: [
+        {
+          channel: "GOOGLE_FORM",
+          recipient: "google-forms",
+          template: "ENQUIRY_SYNC",
+          payloadJson: JSON.stringify({
+            referenceCode: result.referenceCode,
+            status: googleForm.status,
+            error: googleForm.error,
+          }),
+          status: googleForm.status,
+        },
+        {
+          channel: "WHATSAPP",
+          recipient: "+918618369768",
+          template: "ENQUIRY_ALERT",
+          payloadJson: JSON.stringify({
+            referenceCode: result.referenceCode,
+            status: whatsappNotification.status,
+            provider: whatsappNotification.provider,
+            error: whatsappNotification.error,
+          }),
+          status: whatsappNotification.status,
+        },
+      ],
+    });
 
     return NextResponse.json(
       {
@@ -205,7 +251,7 @@ export async function POST(req: Request) {
         referenceCode: result.referenceCode,
         isDuplicate: result.isDuplicate,
         enquiry: result,
-        whatsappUrl,
+        whatsappNotification,
         googleForm,
       },
       { status: 201 }

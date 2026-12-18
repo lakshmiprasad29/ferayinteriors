@@ -1,0 +1,30 @@
+# Firebase App Hosting configuration for Feray Interiors (Next.js + PostgreSQL)
+runConfig:
+  minInstances: 0
+  maxInstances: 5
+  concurrency: 80
+  cpu: 1
+  memoryMiB: 1024
+
+env:
+  - variable: NODE_ENV
+    value: production
+  - variable: NEXT_PUBLIC_SITE_URL
+    value: https://ferayinteriors.in
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: NEXT_PUBLIC_WHATSAPP_NUMBER
+    value: "+918618369768"
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: DATABASE_URL
+    secret: DATABASE_URL_SECRET
+    availability:
+      - BUILD
+      - RUNTIME
+  - variable: AUTH_SECRET
+    secret: AUTH_SECRET
+    availability:
+      - RUNTIME

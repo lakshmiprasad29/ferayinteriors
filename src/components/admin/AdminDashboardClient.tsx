@@ -161,6 +161,8 @@ export function AdminDashboardClient({
     studio_email: "studio@ferayinteriors.in",
     address: "Studios: Bangalore · Tirupati · Chennai",
     google_form_url: "",
+    whatsapp_callmebot_apikey: "",
+    whatsapp_webhook_url: "",
     google_form_entries: JSON.stringify(
       {
         referenceCode: "entry.100001",
@@ -234,6 +236,9 @@ export function AdminDashboardClient({
           studio_email: json.siteSettings?.studio_email || prev.studio_email,
           address: json.siteSettings?.address || prev.address,
           google_form_url: json.siteSettings?.google_form_url || "",
+          whatsapp_callmebot_apikey:
+            json.siteSettings?.whatsapp_callmebot_apikey || "",
+          whatsapp_webhook_url: json.siteSettings?.whatsapp_webhook_url || "",
           google_form_entries:
             json.siteSettings?.google_form_entries || prev.google_form_entries,
         }));
@@ -1005,17 +1010,41 @@ export function AdminDashboardClient({
               className="w-full bg-[#E7DED0]/45 border border-[#D4C6B2] px-3 py-2 text-sm"
             />
           </div>
-          <div>
-            <label className="block text-xs uppercase tracking-wider text-[#49382D] mb-1">
-              Google Form Entry Field Mapping (JSON)
-            </label>
-            <textarea
-              rows={7}
-              value={settingsForm.google_form_entries}
-              onChange={(e) => setSettingsForm({ ...settingsForm, google_form_entries: e.target.value })}
-              className="w-full font-mono bg-[#E7DED0]/45 border border-[#D4C6B2] px-3 py-2 text-xs"
-            />
-          </div>
+            <div>
+              <label className="block text-xs uppercase tracking-wider text-[#49382D] mb-1">
+                Google Form Entry Field Mapping (JSON)
+              </label>
+              <textarea
+                rows={7}
+                value={settingsForm.google_form_entries}
+                onChange={(e) => setSettingsForm({ ...settingsForm, google_form_entries: e.target.value })}
+                className="w-full font-mono bg-[#E7DED0]/45 border border-[#D4C6B2] px-3 py-2 text-xs"
+              />
+            </div>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 pt-2 border-t border-[#D4C6B2]">
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#49382D] mb-1">
+                  Instant WhatsApp Bot Key (CallMeBot API Key)
+                </label>
+                <input
+                  placeholder="Optional free key for +918618369768 alerts"
+                  value={settingsForm.whatsapp_callmebot_apikey}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, whatsapp_callmebot_apikey: e.target.value })}
+                  className="w-full bg-[#E7DED0]/45 border border-[#D4C6B2] px-3 py-2 text-sm"
+                />
+              </div>
+              <div>
+                <label className="block text-xs uppercase tracking-wider text-[#49382D] mb-1">
+                  WhatsApp Automation Webhook (HTTPS URL)
+                </label>
+                <input
+                  placeholder="https://hook.make.com/... or Zapier webhook"
+                  value={settingsForm.whatsapp_webhook_url}
+                  onChange={(e) => setSettingsForm({ ...settingsForm, whatsapp_webhook_url: e.target.value })}
+                  className="w-full bg-[#E7DED0]/45 border border-[#D4C6B2] px-3 py-2 text-sm"
+                />
+              </div>
+            </div>
           {settingsSaved && (
             <p className="text-xs text-[#49382D] font-medium">{settingsSaved}</p>
           )}

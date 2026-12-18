@@ -3,6 +3,10 @@ import {
   normalizeGoogleFormUrl,
   buildGoogleFormParams,
 } from "@/lib/google-forms";
+import {
+  formatStudioWhatsappText,
+  sendStudioWhatsappNotification,
+} from "@/lib/whatsapp-notify";
 import { resolveSeasonAndWeather } from "@/lib/weather";
 import {
   TOUR_WAYPOINTS,
@@ -103,5 +107,18 @@ describe("Complete Villa Guided Tour Coverage", () => {
     expect(tourSubIds.has("master-wardrobe")).toBe(true);
     expect(tourSubIds.has("arrival-cars")).toBe(true);
     expect(tourSubIds.has("garden-park")).toBe(true);
+  });
+});
+
+describe("Studio Server-Side WhatsApp Notification", () => {
+  it("skips outbound studio WhatsApp dispatch safely in test mode", async () => {
+    const text = formatStudioWhatsappText(["*Feray Interiors*", "Ref: CON-1"]);
+    expect(text).toContain("CON-1");
+    const res = await sendStudioWhatsappNotification(
+      ["*Feray Interiors*", "Ref: CON-1"],
+      { referenceCode: "CON-1" },
+      { isTestEnv: true }
+    );
+    expect(res.status).toBe("SKIPPED_TEST");
   });
 });

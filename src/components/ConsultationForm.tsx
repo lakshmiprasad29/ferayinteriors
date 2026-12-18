@@ -1,7 +1,7 @@
 "use client";
 
 import React, { useState } from "react";
-import { Calendar, CheckCircle2, ArrowRight, MessageCircle, FileSpreadsheet } from "lucide-react";
+import { Calendar, CheckCircle2, ArrowRight, BellRing, FileSpreadsheet } from "lucide-react";
 
 const TIME_SLOTS = [
   "10:30 AM – 11:30 AM",
@@ -13,13 +13,16 @@ const TIME_SLOTS = [
 export function ConsultationForm() {
   const [submitting, setSubmitting] = useState(false);
   const [refCode, setRefCode] = useState<string | null>(null);
-  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+  const [whatsappState, setWhatsappState] = useState<{
+    status: string;
+    provider?: string;
+    error?: string;
+  } | null>(null);
   const [googleFormState, setGoogleFormState] = useState<{
     status: string;
     prefilledUrl?: string;
     error?: string;
   } | null>(null);
-  const [shareWhatsapp, setShareWhatsapp] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
   const [form, setForm] = useState({
@@ -49,15 +52,8 @@ export function ConsultationForm() {
         return;
       }
       setRefCode(data.referenceCode);
-      setWhatsappUrl(data.whatsappUrl || null);
+      setWhatsappState(data.whatsappNotification || null);
       setGoogleFormState(data.googleForm || null);
-      if (shareWhatsapp && data.whatsappUrl && typeof window !== "undefined") {
-        try {
-          window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
-        } catch {
-          // Popup blocked — direct WhatsApp button remains visible below
-        }
-      }
     } catch {
       setError("Unable to submit booking right now.");
     } finally {
@@ -79,45 +75,41 @@ export function ConsultationForm() {
           </span>
         </p>
         <p className="text-xs text-[#49382D]/80 mt-3">
-          Our architectural advisory desk will verify your slot and share the
-          consultation agenda.
+          Your booking details have been saved in our studio CRM—our team will
+          confirm your slot directly.
         </p>
-        <div className="mt-5 flex flex-wrap items-center gap-3">
-          {whatsappUrl && (
-            <a
-              href={whatsappUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 bg-[#252522] text-[#FAF8F4] px-5 py-2.5 text-xs tracking-[0.16em] uppercase font-medium hover:bg-[#49382D] transition-colors"
-            >
-              <MessageCircle className="w-4 h-4 text-[#B49A78]" />
-              Share on WhatsApp (+91 86183 69768)
-            </a>
+        <div className="mt-4 space-y-2 border-t border-[#D4C6B2] pt-3 text-[11px] text-[#49382D]/90">
+          {googleFormState && (
+            <p className="flex items-center gap-1.5">
+              <FileSpreadsheet className="w-3.5 h-3.5 text-[#49382D] shrink-0" />
+              <span>
+                Google Forms Sync:{" "}
+                <strong className="text-[#252522]">
+                  {googleFormState.status === "SENT"
+                    ? "Saved automatically to Google Forms."
+                    : googleFormState.status === "PENDING_CONFIG"
+                      ? "Saved in Studio CRM (set Google Form URL & entry IDs in CMS Settings to enable live form sync)."
+                      : googleFormState.status}
+                </strong>
+              </span>
+            </p>
           )}
-          {googleFormState?.prefilledUrl && (
-            <a
-              href={googleFormState.prefilledUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-2 border border-[#49382D] text-[#49382D] px-4 py-2.5 text-xs tracking-[0.14em] uppercase hover:bg-[#49382D] hover:text-[#FAF8F4] transition-colors"
-            >
-              <FileSpreadsheet className="w-4 h-4" />
-              Open Google Form Copy
-            </a>
+          {whatsappState && (
+            <p className="flex items-center gap-1.5">
+              <BellRing className="w-3.5 h-3.5 text-[#49382D] shrink-0" />
+              <span>
+                Studio WhatsApp Alert (+91 86183 69768):{" "}
+                <strong className="text-[#252522]">
+                  {whatsappState.status === "SENT"
+                    ? `Dispatched automatically (${whatsappState.provider}).`
+                    : whatsappState.status === "PENDING_CONFIG"
+                      ? "Queued in CMS Alerts (add CallMeBot/Meta Cloud key in CMS Settings or env vars for instant mobile push)."
+                      : whatsappState.status}
+                </strong>
+              </span>
+            </p>
           )}
         </div>
-        {googleFormState && (
-          <p className="text-[11px] text-[#49382D]/85 mt-3">
-            Google Forms Sync:{" "}
-            <span className="font-semibold">
-              {googleFormState.status === "SENT"
-                ? "Submitted automatically to Feray Interiors Google Forms."
-                : googleFormState.status === "PENDING_CONFIG"
-                  ? "Queued in Studio CMS (add Google Form Action URL & entry IDs in CMS Settings to enable live push)."
-                  : googleFormState.status}
-            </span>
-          </p>
-        )}
       </div>
     );
   }
@@ -252,19 +244,9 @@ export function ConsultationForm() {
         />
       </div>
 
-      <label className="flex items-start gap-2.5 text-xs text-[#49382D] cursor-pointer">
-        <input
-          type="checkbox"
-          checked={shareWhatsapp}
-          onChange={(e) => setShareWhatsapp(e.target.checked)}
-          className="mt-0.5 accent-[#49382D]"
-        />
-        <span>
-          Open WhatsApp to send this consultation brief directly to
-          Feray Interiors (+91 86183 69768) upon confirmation (also syncs to
-          configured Google Forms).
-        </span>
-      </label>
+      <p className="text-[11px] text-[#49382D]/80">
+        Your request is automatically saved to Feray Interiors&apos; Google Forms &amp; studio advisory alert queue upon submission—no WhatsApp redirect required.
+      </p>
 
       {error && (
         <p className="text-xs text-red-700 bg-red-50 border border-red-200 px-3 py-2">

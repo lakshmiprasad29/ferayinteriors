@@ -1,7 +1,7 @@
 "use client";
 
 import React, { createContext, useContext, useState } from "react";
-import { X, CheckCircle2, Sparkles, ArrowRight, MessageCircle, FileSpreadsheet } from "lucide-react";
+import { X, CheckCircle2, Sparkles, ArrowRight, BellRing, FileSpreadsheet } from "lucide-react";
 import {
   DesignBoardProvider,
   useDesignBoard,
@@ -51,10 +51,8 @@ function EnquiryModalShell({
   submitting,
   error,
   referenceCode,
-  whatsappUrl,
+  whatsappState,
   googleFormState,
-  shareWhatsapp,
-  setShareWhatsapp,
   onSubmit,
 }: {
   open: boolean;
@@ -79,10 +77,8 @@ function EnquiryModalShell({
   submitting: boolean;
   error: string | null;
   referenceCode: string | null;
-  whatsappUrl: string | null;
+  whatsappState: { status: string; provider?: string } | null;
   googleFormState: { status: string; prefilledUrl?: string } | null;
-  shareWhatsapp: boolean;
-  setShareWhatsapp: React.Dispatch<React.SetStateAction<boolean>>;
   onSubmit: (e: React.FormEvent) => void;
 }) {
   const { board, totalSavedCount } = useDesignBoard();
@@ -143,29 +139,39 @@ function EnquiryModalShell({
                     </span>
                     . Direct desk: +91 86183 69768 · studio@ferayinteriors.in · contact@ferayinteriors.in
                   </p>
+                  <div className="mt-4 space-y-2 text-[11px] text-[#49382D]/90">
+                    {googleFormState && (
+                      <p className="flex items-center gap-1.5">
+                        <FileSpreadsheet className="w-3.5 h-3.5 text-[#49382D] shrink-0" />
+                        <span>
+                          Google Forms Sync:{" "}
+                          <strong className="text-[#252522]">
+                            {googleFormState.status === "SENT"
+                              ? "Saved automatically to Google Forms."
+                              : googleFormState.status === "PENDING_CONFIG"
+                                ? "Saved in Studio CRM (configure Google Form URL & entry IDs in CMS Settings)."
+                                : googleFormState.status}
+                          </strong>
+                        </span>
+                      </p>
+                    )}
+                    {whatsappState && (
+                      <p className="flex items-center gap-1.5">
+                        <BellRing className="w-3.5 h-3.5 text-[#49382D] shrink-0" />
+                        <span>
+                          Studio WhatsApp Alert (+91 86183 69768):{" "}
+                          <strong className="text-[#252522]">
+                            {whatsappState.status === "SENT"
+                              ? `Dispatched automatically (${whatsappState.provider}).`
+                              : whatsappState.status === "PENDING_CONFIG"
+                                ? "Queued in CMS Alerts (add CallMeBot/Meta Cloud key in CMS Settings or env vars)."
+                                : whatsappState.status}
+                          </strong>
+                        </span>
+                      </p>
+                    )}
+                  </div>
                   <div className="mt-4 flex flex-wrap gap-2.5">
-                    {whatsappUrl && (
-                      <a
-                        href={whatsappUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 bg-[#252522] text-[#F7F4EE] px-4 py-2 text-xs tracking-[0.14em] uppercase hover:bg-[#49382D] transition-colors"
-                      >
-                        <MessageCircle className="w-3.5 h-3.5 text-[#B49A78]" />
-                        Share on WhatsApp (+91 86183 69768)
-                      </a>
-                    )}
-                    {googleFormState?.prefilledUrl && (
-                      <a
-                        href={googleFormState.prefilledUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-2 border border-[#49382D] text-[#49382D] px-4 py-2 text-xs tracking-[0.14em] uppercase hover:bg-[#49382D] hover:text-[#F7F4EE] transition-colors"
-                      >
-                        <FileSpreadsheet className="w-3.5 h-3.5" />
-                        Google Form Copy
-                      </a>
-                    )}
                     <button
                       type="button"
                       onClick={() => setOpen(false)}
@@ -174,18 +180,6 @@ function EnquiryModalShell({
                       Return to Villa
                     </button>
                   </div>
-                  {googleFormState && (
-                    <p className="text-[11px] text-[#49382D]/85 mt-3">
-                      Google Forms Sync:{" "}
-                      <span className="font-semibold">
-                        {googleFormState.status === "SENT"
-                          ? "Synced automatically."
-                          : googleFormState.status === "PENDING_CONFIG"
-                            ? "Ready (set Google Form URL & entry IDs in CMS Settings)."
-                            : googleFormState.status}
-                      </span>
-                    </p>
-                  )}
                 </div>
               </div>
             </div>
@@ -403,18 +397,9 @@ function EnquiryModalShell({
                     collections and studio showcases.
                   </span>
                 </label>
-                <label className="flex items-start gap-2.5 cursor-pointer">
-                  <input
-                    type="checkbox"
-                    checked={shareWhatsapp}
-                    onChange={(e) => setShareWhatsapp(e.target.checked)}
-                    className="mt-0.5 accent-[#49382D]"
-                  />
-                  <span>
-                    Also share details on WhatsApp (+91 86183 69768) &amp; sync
-                    with Google Forms upon submit.
-                  </span>
-                </label>
+                <p className="text-[11px] text-[#49382D]/80 pt-1">
+                  Automatically saved to Google Forms and queued for studio WhatsApp notification (+91 86183 69768) upon submit—no WhatsApp app redirect needed.
+                </p>
               </div>
 
               {error && (
@@ -449,12 +434,14 @@ export function EnquiryProvider({ children }: { children: React.ReactNode }) {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [referenceCode, setReferenceCode] = useState<string | null>(null);
-  const [whatsappUrl, setWhatsappUrl] = useState<string | null>(null);
+  const [whatsappState, setWhatsappState] = useState<{
+    status: string;
+    provider?: string;
+  } | null>(null);
   const [googleFormState, setGoogleFormState] = useState<{
     status: string;
     prefilledUrl?: string;
   } | null>(null);
-  const [shareWhatsapp, setShareWhatsapp] = useState(true);
 
   const [form, setForm] = useState({
     fullName: "",
@@ -479,7 +466,7 @@ export function EnquiryProvider({ children }: { children: React.ReactNode }) {
 
   const openEnquiry = (prefill?: EnquiryPrefill) => {
     setReferenceCode(null);
-    setWhatsappUrl(null);
+    setWhatsappState(null);
     setGoogleFormState(null);
     setError(null);
     setForm((prev) => ({
@@ -529,15 +516,8 @@ export function EnquiryProvider({ children }: { children: React.ReactNode }) {
         return;
       }
       setReferenceCode(data.referenceCode);
-      setWhatsappUrl(data.whatsappUrl || null);
+      setWhatsappState(data.whatsappNotification || null);
       setGoogleFormState(data.googleForm || null);
-      if (shareWhatsapp && data.whatsappUrl && typeof window !== "undefined") {
-        try {
-          window.open(data.whatsappUrl, "_blank", "noopener,noreferrer");
-        } catch {
-          // Direct WhatsApp button remains visible
-        }
-      }
       setForm({
         fullName: "",
         phone: "",
@@ -573,10 +553,8 @@ export function EnquiryProvider({ children }: { children: React.ReactNode }) {
           submitting={submitting}
           error={error}
           referenceCode={referenceCode}
-          whatsappUrl={whatsappUrl}
+          whatsappState={whatsappState}
           googleFormState={googleFormState}
-          shareWhatsapp={shareWhatsapp}
-          setShareWhatsapp={setShareWhatsapp}
           onSubmit={handleSubmit}
         />
       </EnquiryContext.Provider>

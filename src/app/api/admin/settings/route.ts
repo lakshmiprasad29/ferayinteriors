@@ -13,6 +13,8 @@ const settingsUpdateSchema = z.object({
   hours: z.string().trim().max(160).optional(),
   google_form_url: z.string().trim().max(600).optional(),
   google_form_entries: z.string().trim().max(2000).optional(),
+  whatsapp_callmebot_apikey: z.string().trim().max(120).optional(),
+  whatsapp_webhook_url: z.string().trim().max(600).optional(),
 });
 
 export async function GET() {
